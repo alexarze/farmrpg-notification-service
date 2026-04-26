@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                          String                     @id
+  createdAt                   DateTime                   @default(now()) @map("created_at")
+  credentials                 FarmRpgCredential?
+  pollTargets                 PollTarget[]
+  lastSeenStates              LastSeenState[]
+  notificationSubscriptions   NotificationSubscription[]
+  notificationEvents          NotificationEvent[]
+
+  @@map("users")
+}
+
+model FarmRpgCredential {
+  userId        String   @id @map("user_id")
+  sessionCookie String   @map("session_cookie")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("farmrpg_credentials")
+}
+
+model PollTarget {
+  userId  String
+  target  String
+  enabled Boolean @default(true)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, target])
+  @@map("poll_targets")
+}
+
+model LastSeenState {
+  userId    String
+  target    String
+  payloadJson String   @map("payload_json")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, target])
+  @@map("last_seen_states")
+}
+
+model NotificationSubscription {
+  endpoint  String   @id
+  userId    String   @map("user_id")
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_subscriptions")
+}
+
+model NotificationEvent {
+  id             Int       @id @default(autoincrement())
+  userId         String    @map("user_id")
+  target         String
+  eventType      String    @map("event_type")
+  title          String
+  body           String
+  payloadJson    String    @map("payload_json")
+  idempotencyKey String    @unique @map("idempotency_key")
+  status         String    @default("pending")
+  errorMessage   String?   @map("error_message")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  sentAt         DateTime? @map("sent_at")
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_events")
+}
